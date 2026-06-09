@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackStars - Collaborative DAW</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* Auth Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #2d2d3f;
+            padding: 40px;
+            border-radius: 20px;
+            width: 400px;
+            max-width: 90%;
+        }
+
+        .modal-content h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #667eea;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            background: #3d3d5f;
+            border: none;
+            cursor: pointer;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .auth-tab.active {
+            background: #667eea;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: #3d3d5f;
+            border: 1px solid #5d5d7f;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .auth-form button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .auth-form button:hover {
+            background: #764ba2;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* Main App */
+        #main-app {
+            display: none;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: #16213e;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2d2d3f;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .username {
+            color: #fff;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar - Song Library */
+        .sidebar {
+            width: 300px;
+            background: #16213e;
+            border-right: 1px solid #2d2d3f;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #2d2d3f;
+        }
+
+        .sidebar-header h3 {
+            margin-bottom: 15px;
+        }
+
+        .create-song-btn {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .create-song-btn:hover {
+            background: #764ba2;
+        }
+
+        .song-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .song-item {
+            background: #2d2d3f;
+            padding: 15px;
+            margin: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .song-item:hover {
+            background: #3d3d5f;
+            transform: translateX(5px);
+        }
+
+        .song-item.featured {
+            border-left: 3px solid #f39c12;
+        }
+
+        .song-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .song-creator {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .song-stats {
+            display: flex;
+            gap: 10px;
+            font-size: 11px;
+            color: #667eea;
+        }
+
+        /* DAW Area */
+        .daw-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1a1a2e;
+        }
+
+        /* DAW Header */
+        .daw-header {
+            background: #16213e;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #2d2d3f;
+        }
+
+        .song-info h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .song-info p {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .back-btn {
+            padding: 8px 16px;
+            background: #3d3d5f;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .back-btn:hover {
+            background: #4d4d6f;
+        }
+
+        /* Transport */
+        .transport {
+            background: #16213e;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            border-bottom: 1px solid #2d2d3f;
+        }
+
+        .transport button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .play-btn {
+            background: #27ae60;
+            color: white;
+        }
+
+        .play-btn:hover {
+            background: #229954;
+        }
+
+        .pause-btn {
+            background: #f39c12;
+            color: white;
+        }
+
+        .pause-btn:hover {
+            background: #e67e22;
+        }
+
+        .stop-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .stop-btn:hover {
+            background: #c0392b;
+        }
+
+        .bpm-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bpm-control span {
+            font-weight: bold;
+        }
+
+        .bpm-control input {
+            width: 80px;
+            padding: 8px;
+            background: #2d2d3f;
+            border: 1px solid #3d3d5f;
+            border-radius: 5px;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .bpm-control input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .position-display {
+            font-family: monospace;
+            font-size: 20px;
+            font-weight: bold;
+            background: #2d2d3f;
+            padding: 8px 16px;
+            border-radius: 8px;
+        }
+
+        /* Track Mixer */
+        .track-mixer {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .track {
+            background: #16213e;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s;
+        }
+
+        .track.solo {
+            background: #2d3d5f;
+            border-left: 3px solid #f39c12;
+        }
+
+        .track.muted {
+            opacity: 0.5;
+        }
+
+        .track-info {
+            flex: 1;
+        }
+
+        .track-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .track-creator {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .track-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .track-controls button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .mute-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .mute-btn:hover {
+            background: #c0392b;
+        }
+
+        .vote-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .vote-btn:hover {
+            background: #764ba2;
+        }
+
+        .track-votes {
+            font-weight: bold;
+            color: #f39c12;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .volume-slider {
+            width: 100px;
+            cursor: pointer;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        /* Recording Section */
+        .recording-section {
+            background: #16213e;
+            padding: 20px;
+            border-top: 1px solid #2d2d3f;
+        }
+
+        .recording-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .record-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .record-btn:hover:not(:disabled) {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        .record-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .record-btn.recording {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .upload-btn {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .upload-btn:hover:not(:disabled) {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+
+        .upload-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .recording-status {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        /* Comments */
+        .comments-panel {
+            width: 300px;
+            background: #16213e;
+            border-left: 1px solid #2d2d3f;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .comments-header {
+            padding: 20px;
+            border-bottom: 1px solid #2d2d3f;
+        }
+
+        .comments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .comment {
+            background: #2d2d3f;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+
+        .comment strong {
+            color: #667eea;
+        }
+
+        .comment small {
+            font-size: 10px;
+            color: #888;
+        }
+
+        .comment-input-area {
+            padding: 15px;
+            border-top: 1px solid #2d2d3f;
+        }
+
+        .comment-input {
+            width: 100%;
+            padding: 10px;
+            background: #2d2d3f;
+            border: 1px solid #3d3d5f;
+            border-radius: 8px;
+            color: white;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .comment-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .post-comment {
+            margin-top: 10px;
+            padding: 8px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .post-comment:hover {
+            background: #764ba2;
+        }
+
+        /* Create Song Modal */
+        .create-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .create-modal-content {
+            background: #2d2d3f;
+            padding: 30px;
+            border-radius: 20px;
+            width: 400px;
+            max-width: 90%;
+        }
+
+        .create-modal-content h3 {
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .create-modal-content input,
+        .create-modal-content select,
+        .create-modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #3d3d5f;
+            border: 1px solid #5d5d7f;
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+        }
+
+        .create-modal-content input:focus,
+        .create-modal-content select:focus,
+        .create-modal-content textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .create-modal-content label {
+            display: block;
+            margin-bottom: 5px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .confirm-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .confirm-btn:hover {
+            background: #764ba2;
+        }
+
+        .cancel-btn {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .cancel-btn:hover {
+            background: #7f8c8d;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #16213e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3d3d5f;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4d4d6f;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .comments-panel {
+                width: 250px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .comments-panel {
+                display: none;
+            }
+            
+            .sidebar {
+                width: 250px;
+            }
+            
+            .transport {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .track {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .track-controls {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <h2>⭐ TRACKSTARS</h2>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Login</button>
+                <button class="auth-tab" data-tab="register">Register</button>
+            </div>
+            
+            <form id="login-form" class="auth-form active">
+                <input type="text" id="login-username" placeholder="Username" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit">Login</button>
+                <div id="login-error" class="error-message"></div>
+            </form>
+            
+            <form id="register-form" class="auth-form">
+                <input type="text" id="reg-username" placeholder="Username" required>
+                <input type="email" id="reg-email" placeholder="Email" required>
+                <input type="password" id="reg-password" placeholder="Password (min 6 chars)" required>
+                <input type="password" id="reg-confirm" placeholder="Confirm Password" required>
+                <button type="submit">Register</button>
+                <div id="register-error" class="error-message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app">
+        <div class="header">
+            <div class="logo">⭐ TRACKSTARS - Collaborative DAW</div>
+            <div class="user-info">
+                <span class="username" id="current-user"></span>
+                <button class="logout-btn" id="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <!-- Sidebar - Song Library -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h3>🎵 Song Library</h3>
+                    <button class="create-song-btn" id="open-create-modal">+ Create New Song</button>
+                </div>
+                <div class="song-list" id="song-list">
+                    <div style="text-align: center; padding: 20px;">Loading songs...</div>
+                </div>
+            </div>
+
+            <!-- DAW Area -->
+            <div class="daw-area" id="daw-area" style="display: none;">
+                <div class="daw-header">
+                    <div class="song-info">
+                        <h2 id="current-song-title"></h2>
+                        <p id="song-creator"></p>
+                    </div>
+                    <button class="back-btn" id="back-btn">← Back to Library</button>
+                </div>
+
+                <!-- Transport -->
+                <div class="transport">
+                    <button class="play-btn" id="play-btn">▶ Play</button>
+                    <button class="stop-btn" id="stop-btn">■ Stop</button>
+                    <div class="bpm-control">
+                        <span>BPM:</span>
+                        <input type="number" id="bpm-input" value="120" min="40" max="300" step="1">
+                    </div>
+                    <div class="position-display" id="position-display">00:00:00</div>
+                </div>
+
+                <!-- Track Mixer -->
+                <div class="track-mixer" id="track-mixer">
+                    <div style="text-align: center; color: #888; padding: 40px;">Select a song to start</div>
+                </div>
+
+                <!-- Recording Section -->
+                <div class="recording-section" id="recording-section">
+                    <div class="recording-controls">
+                        <button class="record-btn" id="record-btn">🎙️ Start Recording</button>
+                        <button class="record-btn" id="stop-record-btn" style="display: none;">⏹️ Stop Recording</button>
+                        <input type="file" id="audio-file" accept="audio/*" style="display: none;">
+                        <button class="upload-btn" id="upload-btn">📁 Upload Audio File</button>
+                        <span id="recording-status" class="recording-status"></span>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 12px; color: #888;">
+                        💡 Click Record to hear all tracks while you record your part. Each user gets ONE track per song!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments Panel -->
+            <div class="comments-panel" id="comments-panel" style="display: none;">
+                <div class="comments-header">
+                    <h3>💬 Discussion</h3>
+                </div>
+                <div class="comments-list" id="comments-list">
+                    <div style="text-align: center; color: #888;">Select a song to see comments</div>
+                </div>
+                <div class="comment-input-area">
+                    <textarea class="comment-input" id="comment-text" rows="2" placeholder="Share your thoughts..."></textarea>
+                    <button class="post-comment" id="post-comment-btn">Post Comment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Song Modal -->
+    <div id="create-modal" class="create-modal">
+        <div class="create-modal-content">
+            <h3>Create New Song</h3>
+            <input type="text" id="new-song-title" placeholder="Song Title" required>
+            <div style="margin: 10px 0;">
+                <label>BPM (Beats Per Minute):</label>
+                <input type="number" id="new-song-bpm" value="120" min="40" max="300" step="1">
+            </div>
+            <select id="new-song-genre">
+                <option value="Electronic">Electronic</option>
+                <option value="Rock">Rock</option>
+                <option value="Hip Hop">Hip Hop</option>
+                <option value="Pop">Pop</option>
+                <option value="Jazz">Jazz</option>
+                <option value="Classical">Classical</option>
+                <option value="Metal">Metal</option>
+                <option value="R&B">R&B</option>
+                <option value="Country">Country</option>
+                <option value="Funk">Funk</option>
+                <option value="Ambient">Ambient</option>
+                <option value="Experimental">Experimental</option>
+            </select>
+            <div class="modal-buttons">
+                <button class="confirm-btn" id="confirm-create">Create</button>
+                <button class="cancel-btn" id="cancel-create">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>
